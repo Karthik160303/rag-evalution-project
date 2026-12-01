@@ -1,0 +1,303 @@
+"DocuSense: Local RAG Q&A System
+
+IT is a Retrieval Augmented Generation(RAG) system with an automated evaluation framework.
+
+objectives:
+Accept PDF documents
+Extract txt from docs
+Divide into smaller chunks
+Convert chunks into numerical vectors called embeddings
+store the embeddings in a vector database
+Retrieve relevant information based on a user's question
+generate answers using an LLM
+Evaluate the quality of retrieval and generated answers
+Display evaluation results through an interactive dashboard.
+
+
+Aim of this project:
+Suppose you have a specific PDF containing information about Your company rules and conditions. You want the LLM to answer based on that PDF.
+
+Here, RAG becomes useful,yours system retrives relevant information from the PDF and supplies that information to the LLM before generating an answer.
+
+		-:RAG system architecture:-
+				
+			Phase 1:  PDF Document
+				  Docker Guide PDF
+
+
+			Phase 2: Document Ingestion
+				 Extraction → Cleaning → Chunking
+
+
+			Phase 3: Embeddings and Vector Storage
+				 Ollama Embeddings → Qdrant
+
+
+				User asks a question
+			Example: How do Docker containers work?
+
+
+			Phase 3: Semantic Retrieval
+				 Find relevant document chunks
+
+
+			Phase 4: RAG Generation
+				 Retrieved context + Question → Ollama LLM
+
+
+			Generated Answer
+
+
+			Phase 5: Evaluation
+				 Retrieval metrics + Answer quality metrics
+
+
+
+			Phase 6: Streamlit Dashboard
+				 Charts, scores and individual results
+
+
+Phase 1:
+
+	Establishment of the project structure and prepares the development environment.
+	
+	Technologies used for well-organized python project:
+		python 3.12
+		VS code 
+		Git and GitHub
+		Virtual environment(venv)
+		Pydantic
+		Pytest
+
+	we have created a virtual environment named : (.venv) and activated it to keep the dependencies of the project isolated from the global python. Virtual environments prevents unnecessary dependency conflicts.
+
+
+PROJECT STRUCTURE
+
+RAG-PROJECT/
+│
+├── ingestion/
+│   ├── models.py
+│   ├── document_loader.py
+│   ├── text_cleaner.py
+│   ├── chunking.py
+│   └── embedding.py
+│
+├── vectorstore/
+│   ├── config.py
+│   ├── qdrant_store.py
+│   └── indexing.py
+│
+├── retrieval/
+│   └── retriever.py
+│
+├── generation/
+│   ├── llm_client.py
+│   ├── prompt_builder.py
+│   └── rag_chain.py
+│
+├── evaluation/
+│   ├── dataset.json
+│   ├── evaluator.py
+│   ├── answer_evaluator.py
+│   ├── run_retrieval_evaluation.py
+│   ├── run_full_evaluation.py
+│   └── full_evaluation_results.json
+│
+├── dashboard/
+│   └── app.py
+│
+├── tests/
+│
+├── data/
+│
+├── requirements.txt
+└── .gitignore
+
+Created a Pydantic data models to maintain consistent document structure.
+Pydanatic is used because it provides data validation and makes it easier to pass structured objects between different modules.
+Example:
+	class DocumentChunk(BaseModel):
+		document_id: str	{ identifies the original document }
+		chunk_id : str		{ identifies an individual chuck }
+		source : str		{ Original document source/Name }
+		page_number : int | None = None { Original PDF page number }
+		text : str		{ Extracted chunk content }
+		embedding : list[float] | None = None { Numerical representation of text }
+
+So Phase 1: A properly structures python project with a working development environment and resuable data models.
+
+*---------------------------------------------------------------------------------------------------------------------------------------------------------*
+
+Phase 2:
+
+	Here, we aim to convert PDF documents into clean,structured text that can be processed by the RAG system.
+
+A pdf is not directly suitable for semantic retrieval. We need to extract and prepare its content first.
+
+Technologies used :
+	PyMUPDF
+	Python
+	Pydantic
+
+To give the pdf to the system, 
+created a folder names: ingestion
+
+loading the document:  			document_loader.py
+		[In this checks whether PDF exists,extracts text from each page,cleans extracted text,creates structured documentPage objects,skips pages with no usable text]
+		[  implementation: load_pdf(pdf_path,document_id)  ]
+
+
+clean the extracted content: 		text_cleaner.py
+		[PDF extraction produces unnecessary whitespace,multiple newline characters,irregular spacing,formatting artifacts to clean all this unnecessaries]
+
+
+To divide document into chunks: 	chunking.py
+		[Chunking divides a large document into smaller pieces of text]
+		[ implementation uses: chunk_size = 1000
+				      chunk_overlap = 200
+		  SO it means chunk 1: words 1 - 1000 and chunk 2: 801 -1800 and chunk 3: 1601 -2600 ]
+		[ It also generates unique chunk-IDs eg: dockermanual_001_p002_c001 where p=page_number and c= chunk number]
+
+*---------------------------------------------------------------------------------------------------------------------------------------------------------*
+
+Phase 3: 
+	This phase converts text into numerical vectors and stores them in a vector database.
+	It is core of semantic search.
+
+Technologies used :
+	Ollama
+	nomic-embed-text
+	Qdrant
+     python Requests
+     Cosine similarity
+
+Here we create embeddings. Basically, An embedding is a numerical representation of text.
+
+To create emebeddings :         ingestion/embedding.py
+			   [ Here, created a class EmbeddingSerice:
+			    it provides three important methods: 1- embed_document()    converts one document into an embedding
+								 2- embed_documents()   converts multiple documents into embeddings
+								 3- embed_query()	converts a user question into an embedding
+
+nomic-embed-text: 
+      - nomic-embed-text is a lightweight, open-source text embedding model by Nomic AI designed to convert text into numerical vectors for local semantic search and Retrieval-Augmented 	Generation (RAG) in Ollama. It has vector dimension/ vector_size of 768.
+
+Prefixes of nomic-embed-text:
+	1: search_document -used when indexing/storing the knowledge base,articles,PDFs or text chunks into a vector database(like Qdrant)
+
+ 	2: search_query	   -used at run time when a user types a question or search to look up information.++++
+
+A vector database stores and searches numerical vectors. eg:  Qdrant
+Qdrant is an open-source,high-performance vector database and vector similarity search engine written in Rust,designed to store,indeex and search high-dimensional embeddings(like 768 dimensional vectors from nomic-embed-text).
+	Qdrant implementation performs:
+	1. Collection creation.
+	2. Vector insertion.
+	3. Payload storage.
+	4. Similarity search.
+	5. Conversion of search results into RetrievedChunk objects.
+
+Cosine similarity:
+	it measures the similarity between two vectors based on the angle between them.
+		
+{Cosine Similarity} = A . B / ||A|| ||B||
+		where A = Document embedding
+		      B = Query embedding
+		      Dot product = Numerical product of the vectors.
+		      Norm = vector magnitude.
+A higher cosine similarity generally indicates that two vectors are more semantically similar.
+
+Here, created a folder names: vectorstore
+
+to store and search the text/document embedding :	vectorstore/qdrant_store.py
+							(qdrant_store.py is the database management layer of this RAG application.)
+
+to create the indexing :  				vectorstore/indexing.py
+							(it convert document chunks into embeddings and store them in qdrant. indexing.py prepares your PDF chunks for semantic search.)
+
+
+How does it work?
+Suppose Phase 2 has generated five document chunks.
+
+The indexing process:
+1. Receives the five chunks.
+2. Sends their text to the embedding service.
+3. Receives five numerical vectors.
+4. Passes the chunks and vectors to Qdrant.
+5. Stores the records in the collection.
+
+Indexing Process:
+ 1.Document chunks(output from phase 2)
+
+ 2.Indexig.py (coordinates the indexing process)
+
+ 3.Embedding.py (Generates numerical vectors)
+
+ 4.Qdrant database (Stores vectors and metadata)
+
+
+Retrival/retriever.py:
+ - it finds most relevant document chunks for a user's question.
+Process:
+	Receives the question.
+	Uses EmbeddingService to convert it into a vector.
+	Sends that vector to Qdrant.
+	Qdrant compares it with stored document vectors.
+	Returns the most relevant chunks.
+
+Retrieve method:
+retrieve(
+    query,
+    top_k=5,
+    document_id=None
+)
+retriever.py is the search engine of this RAG application.
+
+
+data/qdrant/
+it stores the local Qdrant database.
+It is a folder,it stores the database data,includinng indexed vectors and associated information.
+It is important because it saves the indexed data locally, which avoids the need to regenerate all the embeddings every time.
+
+
+run_phase3.py
+
+To run and test the complete phase 3 pipeline.
+Its responsibility includes:
+Innitializing the embedding service
+connecting to Qdrant
+creating or accessing the collection 
+preparing document chunks.
+Generating embeddings
+Indexing chunks
+Running retrievel queries
+Displaying retrieved results.
+
+This script helps verify whether your embedding, storage and retrieval components work together.
+
+
+Phase 3 test files:
+
+test_embedding.py : test embedding, generation and validation
+test_indexing.py : chunking indexing and storage
+test_retriever.py : query embedding and retrieval
+
+
+To test all the tests across the project:
+ -- python -m pytest tests/ -v
+
+config.py:
+this supplies configuration to the database components, while run_phase3.[y coordinates the phase3 execution.
+
+
+
+-----------------------------------------------------------------------------------------------------
+Phase 4
+
+the purpose of phase 4 is to build the actual RAG pipeline.
+RAG stands for:
+- Retrieval: Find relevant information from your documents.
+- Augmented: Add that information to the LLM's prompt.
+- Generation: Ask the LLM to generate an answer using the supplied information.
+
+

@@ -1,3 +1,9 @@
+TO run the project:
+	python -m streamlit run dashboard/app.py : it runs the streamlit dashboard.
+
+
+
+
 RAG - PIPELINE:
 1:Indexing pipeline(offline)
  - Runs when documents are uploaded or updated.
@@ -148,3 +154,76 @@ Store metrics and results in JSON/CSV.
 5.6 — Experiment comparison
 
 Compare different models, chunk sizes and retrieval settings.
+
+
+
+
+
+Frondend:
+
+TOOL : Vite(React project generator)
+Vite is responsible for creating the initial frontend project structure.
+It gives us a ready-to-run React emvironment rather than requiring us to manually configure everything.
+
+
+npm refers to --NODE PACKAGE MANAGER
+
+In React, src stands for source.
+It contains the main application code that we write and maintain.
+
+For example:
+File			Purpose
+App.jsx			Main React application component
+main.jsx		Entry point that starts the React application
+App.css			Styling for the App component
+index.css		Global application styling
+
+node_modules/ :
+stores the javascript packages and libraries installed by npm.
+example: React and Vite are installed here.
+
+public/ :
+stores static files that can be served directly such as images,icons and other assets.
+example : A log for RAG application
+
+src/ :
+This is main-source code directory.
+most of the React development will happen here.
+It contains components,application logic and CSS styling.
+
+1.App.jsx - Main application component(defines what application displays)
+	 Technology : React + JSX 
+	 React is a JS library for building user interfaces.
+	 JSX stands for JS XML.  It allows us to write HTML- like interface structures inside javascript
+
+2. main.jsx : Application entry point (start the application)
+	This file connects React to the HTML page.
+
+3.App.css (controls the appearance of application)
+	This App.css can also use to style our RAG chat interface,sidebar,buttons and source panels.
+
+4.index.css 
+	This file contains styling that applies across the application	
+
+Other configuration files
+File					Purpose
+index.html			Main HTML page loaded by the browser.
+package.json		Stores project information, dependencies and npm scripts.
+package-lock.json	Locks dependency versions for consistent installations.
+vite.config.js		Configures the Vite development and build tool.
+.gitignore			Specifies files Git should ignore.
+.oxlintrc.json		Configures Oxlint, a JavaScript and TypeScript code-quality tool.
+README.md			Contains project documentation and setup instructions.
+
+
+
+Axios is a JavaScript HTTP client. 
+It allows your React application to send requests to your FastAPI backend and receive responses.
+
+
+
+cmd to run:
+1..\.venv\Scripts\Activate.ps1
+2.ollama serve  ( if ollama is not running,start its service using this cmd )
+3.python -m uvicorn api.main:app --reload --port 8000
+4.in another terminal run frontend: npm run dev
