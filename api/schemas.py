@@ -1,3 +1,4 @@
+
 from pydantic import BaseModel, Field
 
 
@@ -15,6 +16,11 @@ class ChatRequest(BaseModel):
         description="Number of relevant chunks to retrieve"
     )
 
+    document_id: str | None = Field(
+        default=None,
+        description="Optional document ID. If omitted, search all documents."
+    )
+
 
 class SourceResponse(BaseModel):
     chunk_id: str
@@ -27,4 +33,3 @@ class SourceResponse(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     sources: list[SourceResponse]
-    

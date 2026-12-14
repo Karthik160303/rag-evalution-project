@@ -42,7 +42,7 @@ Here, RAG becomes useful,yours system retrives relevant information from the PDF
 
 &#x09;	-:RAG system architecture:-
 
-&#x09;			
+&#x09;
 
 &#x09;		Phase 1:  PDF Document
 
@@ -128,7 +128,7 @@ Phase 1:
 
 &#x09;	python 3.12
 
-&#x09;	VS code 
+&#x09;	VS code
 
 &#x09;	Git and GitHub
 
@@ -282,7 +282,7 @@ Technologies used :
 
 
 
-To give the pdf to the system, 
+To give the pdf to the system,
 
 created a folder names: ingestion
 
@@ -326,7 +326,7 @@ created a folder names: ingestion
 
 
 
-### **Phase 3:** 
+### **Phase 3:**
 
 &#x09;This phase converts text into numerical vectors and stores them in a vector database.
 
@@ -366,7 +366,7 @@ Here we create embeddings. Basically, An embedding is a numerical representation
 
 
 
-nomic-embed-text: 
+nomic-embed-text:
 
 &#x20;     - nomic-embed-text is a lightweight, open-source text embedding model by Nomic AI designed to convert text into numerical vectors for local semantic search and Retrieval-Augmented 	Generation (RAG) in Ollama. It has vector dimension/ vector\_size of 768.
 
@@ -404,7 +404,7 @@ Cosine similarity:
 
 &#x09;it measures the similarity between two vectors based on the angle between them.
 
-&#x09;	
+&#x09;
 
 {Cosine Similarity} = A . B / ||A|| ||B||
 
@@ -560,7 +560,7 @@ Initializing the embedding service
 
 connecting to Qdrant
 
-creating or accessing the collection 
+creating or accessing the collection
 
 preparing document chunks.
 
@@ -584,19 +584,19 @@ Phase 3 test files:
 
 
 
-###### **test\_embedding.py :** 
+###### **test\_embedding.py :**
 
 test embedding, generation and validation
 
 
 
-###### **test\_indexing.py :** 
+###### **test\_indexing.py :**
 
 chunking indexing and storage
 
 
 
-###### **test\_retriever.py :** 
+###### **test\_retriever.py :**
 
 query embedding and retrieval
 
@@ -788,7 +788,7 @@ Here, two major things are evaluated:
 
 1.Retrieval quality:  Is the system finding the correct information from the PDF?.
 
-2.Answer quality:     Is the LLM generating a correct and relevant answer using the retrieved information?. 
+2.Answer quality:     Is the LLM generating a correct and relevant answer using the retrieved information?.
 
 
 
@@ -820,11 +820,11 @@ Here, two major things are evaluated:
 
 &#x09;Precision, Recall, MRR, Hit Rate 		Faithfulness, Answer Relevancy
 
-&#x09;			
+&#x09;
 
 &#x09;					|
 
-&#x09;					
+&#x09;
 
 &#x09;				Evaluation Reports
 
@@ -860,7 +860,7 @@ Retrieval Evaluation:
 
 &#x09;- to measure are how good results are- in this project 4 retrieval matrics.
 
-&#x09;	
+&#x09;
 
 ###### 1\. Precision@K
 
@@ -868,7 +868,7 @@ Retrieval Evaluation:
 
 &#x09;		if 5 chunks are retrieved, out of those only 3 are relevant.
 
-&#x09;		Precision@k =Relevant Retrieved / Total retrieved 				
+&#x09;		Precision@k =Relevant Retrieved / Total retrieved
 
 &#x09;		 (Precision@5 = 3/5 = 0.6)= 60%. this means 60% of the retrieved chunks were relevant according to the evaluation labels.
 
@@ -880,7 +880,7 @@ Retrieval Evaluation:
 
 &#x09;	       if the dataset identifies 4 relevant chunks, the retriever finds 3 of them.
 
-&#x09;		Recall@K = Relevant Retrieved / Total Relevant 
+&#x09;		Recall@K = Relevant Retrieved / Total Relevant
 
 &#x09;		Recall@5 =  3/4 = 0.75 This means the retriever found 75% of the expected relevant chunks.
 
@@ -904,11 +904,11 @@ Retrieval Evaluation:
 
 &#x09;		Since the first relevant chunk is ranked in 3 (i.e: the first YES)
 
-&#x09;		
+&#x09;
 
 &#x09;		 RR = 1/3 = 0.333
 
-&#x09;		MRR calculates the average reciprocal rank across all evaluation questions.  
+&#x09;		MRR calculates the average reciprocal rank across all evaluation questions.
 
 &#x09;		A higher MRR means relevant chunks tend to appear closer to the top.
 
@@ -928,7 +928,7 @@ Retrieval Evaluation:
 
 &#x09;	    Q3 : No relevant chunk found
 
-&#x09;Hit Rate@K = Questions with a Hit / total questions  
+&#x09;Hit Rate@K = Questions with a Hit / total questions
 
 &#x09;Hit Rate@K = 2/3 = 0.667
 
@@ -952,7 +952,7 @@ Retrieval Evaluation:
 
 
 
-### **Folder Evaluation** 
+### **Folder Evaluation**
 
 ##### evaluation/evaluator.py :
 
@@ -979,7 +979,7 @@ Retrieval Evaluation:
 * &#x09;which chunks were retrieved?
 * &#x20;    what text does each chunk contain?
 * &#x20;    what similarity score did it receive?
-* &#x20;    is the retrieved information actually relevant?  
+* &#x20;    is the retrieved information actually relevant?
 
 &#x09;
 
@@ -1016,7 +1016,7 @@ Retrieval Evaluation:
 
 &#x09;- the evaluator receives: User question, retrieved context, generated answer
 
-&#x09;- it asks the LLM judge to provide score for: faithfulness, answer relevancy  it then parses and validates the scores 
+&#x09;- it asks the LLM judge to provide score for: faithfulness, answer relevancy  it then parses and validates the scores
 
 &#x09;-the scores are estimated from an LLM judge. They are not guaranteed to be objectively correct, so human review is important.
 
@@ -1024,7 +1024,7 @@ Retrieval Evaluation:
 
 
 
-##### evaluation/run\_full\_evaluation.py : 
+##### evaluation/run\_full\_evaluation.py :
 
 
 
@@ -1055,70 +1055,4 @@ The final report is saved as:
 
 
 &#x09;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 

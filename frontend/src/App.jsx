@@ -1,13 +1,26 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import './App.css'
-import { sendQuestion } from './services/api'
+
+import {
+  sendQuestion,
+  getDocuments,
+  uploadDocument
+} from './services/api'
 
 function App() {
   const [activePage, setActivePage] = useState('chat')
+
   const [question, setQuestion] = useState('')
   const [loading, setLoading] = useState(false)
+
   const [sources, setSources] = useState([])
+
+  // Document management states
+  const [documents, setDocuments] = useState([])
+  const [selectedDocumentId, setSelectedDocumentId] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const [uploadStatus, setUploadStatus] = useState('')
 
   const [messages, setMessages] = useState([
     {
@@ -16,6 +29,89 @@ function App() {
     },
   ])
 
+  // Fetch uploaded documents
+  const fetchDocuments = async () => {
+    try {
+      const result = await getDocuments()
+      setDocuments(result.documents || [])
+    } catch (error) {
+      console.error('Failed to load documents:', error)
+    }
+  }
+
+  // Load documents when the component starts
+  useEffect(() => {
+    fetchDocuments()
+  }, [])
+
+  // Upload PDF
+  const handleUpload = async (event) => {
+    const file = event.target.files?.[0]
+
+    if (!file) return
+
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      setUploadStatus('Please select a PDF file.')
+      event.target.value = ''
+      return
+    }
+
+    setUploading(true)
+    setUploadStatus('Uploading and indexing PDF...')
+
+    try {
+      let result = await uploadDocument(file)
+
+      // Handle exact duplicate
+      if (result.status === 'duplicate') {
+        setUploadStatus(
+          'This PDF already exists. No duplicate was created.'
+        )
+        return
+      }
+
+      // Handle same filename with different content
+      if (result.status === 'confirmation_required') {
+        const suggestedName =
+          result.suggested_filename || 'a new filename'
+
+        const confirmed = window.confirm(
+          `A document with this filename already exists.\n\n` +
+          `Do you want to save this PDF as ${suggestedName}?`
+        )
+
+        if (!confirmed) {
+          setUploadStatus('Upload cancelled. Existing document preserved.')
+          return
+        }
+
+        result = await uploadDocument(file, true)
+      }
+
+      if (result.status === 'success') {
+        setUploadStatus(
+          `Successfully uploaded ${result.document.filename}. ` +
+          `${result.pages_extracted} pages extracted and ` +
+          `${result.chunks_indexed} chunks indexed.`
+        )
+
+        // Refresh the document list
+        await fetchDocuments()
+      } else {
+        setUploadStatus(
+          result.message || 'Upload completed with an unexpected response.'
+        )
+      }
+
+    } catch (error) {
+      setUploadStatus(`Upload failed: ${error.message}`)
+    } finally {
+      setUploading(false)
+      event.target.value = ''
+    }
+  }
+
+  // Send question to RAG backend
   const handleSend = async (event) => {
     event.preventDefault()
 
@@ -23,7 +119,6 @@ function App() {
 
     if (!query || loading) return
 
-    // Display the user's question immediately.
     setMessages((previousMessages) => [
       ...previousMessages,
       {
@@ -37,10 +132,12 @@ function App() {
     setLoading(true)
 
     try {
-      // Send the question to the FastAPI backend.
-      const result = await sendQuestion(query, 5)
+      const result = await sendQuestion(
+        query,
+        5,
+        selectedDocumentId || null
+      )
 
-      // Display the actual answer from the RAG pipeline.
       setMessages((previousMessages) => [
         ...previousMessages,
         {
@@ -49,10 +146,9 @@ function App() {
         },
       ])
 
-      // Store retrieved document chunks.
       setSources(result.sources || [])
+
     } catch (error) {
-      // Display an error if the API request fails.
       setMessages((previousMessages) => [
         ...previousMessages,
         {
@@ -113,6 +209,7 @@ function App() {
         <header className="topbar">
           <div>
             <p className="breadcrumb">Workspace / {activePage}</p>
+
             <h1>
               {activePage === 'chat'
                 ? 'Chat Assistant'
@@ -138,9 +235,76 @@ function App() {
                   <h2>Document Assistant</h2>
                   <p>Ask questions and explore your documents.</p>
                 </div>
+
                 <span className="demo-badge">LIVE API</span>
               </div>
 
+              {/* PDF Upload section */}
+              <div className="document-upload-section">
+
+                <h3>Upload Documents</h3>
+
+                <p>
+                  Select a PDF to add it to your RAG knowledge base.
+                </p>
+
+                <input
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  onChange={handleUpload}
+                  disabled={uploading}
+                />
+
+                {uploadStatus && (
+                  <p className="upload-status">
+                    {uploadStatus}
+                  </p>
+                )}
+
+              </div>
+
+              {/* Document selection */}
+              <div className="document-selector">
+
+                <label htmlFor="document-select">
+                  Search in:
+                </label>
+
+                <select
+                  id="document-select"
+                  value={selectedDocumentId}
+                  onChange={(event) =>
+                    setSelectedDocumentId(event.target.value)
+                  }
+                >
+                  <option value="">
+                    All Documents
+                  </option>
+
+                  {documents.map((document) => (
+                    <option
+                      key={document.document_id}
+                      value={document.document_id}
+                    >
+                      {document.filename}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={fetchDocuments}
+                >
+                  Refresh
+                </button>
+
+                <span>
+                  {documents.length} document(s)
+                </span>
+
+              </div>
+
+              {/* Chat messages */}
               <div className="messages">
 
                 {messages.map((message, index) => (
@@ -158,6 +322,7 @@ function App() {
                           ? 'RAG Assistant'
                           : 'You'}
                       </strong>
+
                       <p>{message.text}</p>
                     </div>
                   </div>
@@ -166,16 +331,21 @@ function App() {
                 {loading && (
                   <div className="message-row assistant">
                     <div className="message-avatar">AI</div>
+
                     <div className="message-content">
                       <strong>RAG Assistant</strong>
-                      <p>Searching documents and generating an answer...</p>
+                      <p>
+                        Searching documents and generating an answer...
+                      </p>
                     </div>
                   </div>
                 )}
 
               </div>
 
+              {/* Question input */}
               <form className="chat-form" onSubmit={handleSend}>
+
                 <textarea
                   value={question}
                   onChange={(event) => setQuestion(event.target.value)}
@@ -185,6 +355,7 @@ function App() {
                 />
 
                 <div className="input-footer">
+
                   <span>
                     {loading
                       ? 'Generating your answer...'
@@ -197,12 +368,13 @@ function App() {
                   >
                     {loading ? 'Thinking...' : 'Send →'}
                   </button>
+
                 </div>
               </form>
 
             </section>
 
-            {/* Sources section */}
+            {/* Retrieved sources */}
             <aside className="sources-panel">
 
               <div className="sources-heading">
@@ -214,7 +386,9 @@ function App() {
 
                 <div className="empty-sources">
                   <div className="empty-icon">▤</div>
+
                   <h3>No sources yet</h3>
+
                   <p>
                     Retrieved document chunks will appear here
                     after you ask a question.
@@ -224,11 +398,13 @@ function App() {
               ) : (
 
                 <div className="sources-list">
+
                   {sources.map((source, index) => (
                     <div
                       className="source-card"
                       key={`${source.chunk_id}-${index}`}
                     >
+
                       <h3>Source {index + 1}</h3>
 
                       <p>
@@ -246,17 +422,24 @@ function App() {
                           : 'N/A'}
                       </p>
 
-                      <p className="source-text">
-                        {source.text}
-                      </p>
+                      <details>
+                        <summary>View retrieved text</summary>
+
+                        <p className="source-text">
+                          {source.text}
+                        </p>
+                      </details>
+
                     </div>
                   ))}
+
                 </div>
 
               )}
 
               <div className="source-info">
                 <strong>How retrieval works</strong>
+
                 <p>
                   Your question is converted into an embedding.
                   Qdrant retrieves relevant document chunks, which
@@ -270,15 +453,19 @@ function App() {
 
         ) : (
 
+          /* Evaluation Dashboard */
           <section className="evaluation-page">
+
             <div className="evaluation-intro">
               <h2>Evaluation Overview</h2>
+
               <p>
                 Performance metrics from your RAG evaluation pipeline.
               </p>
             </div>
 
             <div className="metric-grid">
+
               <div className="metric-card">
                 <span>Precision@K</span>
                 <h2>0.4667</h2>
@@ -302,16 +489,19 @@ function App() {
                 <h2>0.9000</h2>
                 <small>Previous evaluation result</small>
               </div>
+
             </div>
 
             <div className="evaluation-note">
               <strong>Sample evaluation data</strong>
+
               <p>
                 These values are from your earlier evaluation run.
                 Later, we'll load the latest results directly from
                 your Python backend.
               </p>
             </div>
+
           </section>
 
         )}
@@ -322,4 +512,3 @@ function App() {
 }
 
 export default App
-

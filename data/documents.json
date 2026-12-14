@@ -1,0 +1,20 @@
+{
+    "docker_manual_001": {
+        "document_id": "docker_manual_001",
+        "filename": "docker_guide.pdf",
+        "path": "data\\raw\\docker_guide.pdf",
+        "sha256": "f888038252d4037cd8d1634e6d69fb8da3c21dc29941c3c16402b842fa892cff"
+    },
+    "doc_55811dfceeef491ea06848013fb82ddb": {
+        "document_id": "doc_55811dfceeef491ea06848013fb82ddb",
+        "filename": "Karthik_cv.pdf",
+        "path": "data\\raw\\Karthik_cv.pdf",
+        "sha256": "46c91af20bce9a33df84ad88d4194d48ea7ca1b5683cdec8c1e78b23526b56d7"
+    },
+    "doc_9c6599a87b4548bba9bb2ebada5d92b7": {
+        "document_id": "doc_9c6599a87b4548bba9bb2ebada5d92b7",
+        "filename": "GATE_2027_CSE_Syllabus.pdf",
+        "path": "data\\raw\\GATE_2027_CSE_Syllabus.pdf",
+        "sha256": "484f1ed68d690e8061815c426415bd6c60f9a79991c71708fb3c4638d3385c10"
+    }
+}
